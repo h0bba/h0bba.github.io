@@ -124,9 +124,10 @@ const filteredStates = useMemo(() => {
               })}
             </div>
             <div
-              className="inline-flex items-center rounded-xl bg-[var(--bg-main)]/60 p-1 border border-[var(--border-subtle)] shrink-0"
+              className="inline-flex items-center rounded-xl bg-[var(--bg-main)]/60 p-1 border border-[var(--border-subtle)] shrink-0 opacity-50 pointer-events-none cursor-not-allowed"
               role="group"
               aria-label="Map scope"
+              aria-disabled="true"
             >
               <button
                 type="button"
