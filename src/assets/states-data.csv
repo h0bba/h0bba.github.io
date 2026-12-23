@@ -1,0 +1,51 @@
+State,Region,Visited
+Alabama,South,FALSE
+Alaska,West,FALSE
+Arizona,Southwest,TRUE
+Arkansas,South,FALSE
+California,West,TRUE
+Colorado,West,TRUE
+Connecticut,Northeast,FALSE
+Delaware,Northeast,TRUE
+Florida,South,TRUE
+Georgia,South,TRUE
+Hawaii,West,TRUE
+Idaho,West,TRUE
+Illinois,Midwest,TRUE
+Indiana,Midwest,TRUE
+Iowa,Midwest,FALSE
+Kansas,Midwest,FALSE
+Kentucky,South,TRUE
+Louisiana,South,TRUE
+Maine,Northeast,TRUE
+Maryland,Northeast,TRUE
+Massachusetts,Northeast,TRUE
+Michigan,Midwest,TRUE
+Minnesota,Midwest,FALSE
+Mississippi,South,FALSE
+Missouri,Midwest,FALSE
+Montana,West,TRUE
+Nebraska,Midwest,FALSE
+Nevada,Southwest,FALSE
+New Hampshire,Northeast,FALSE
+New Jersey,Northeast,TRUE
+New Mexico,Southwest,FALSE
+New York,Northeast,TRUE
+North Carolina,South,TRUE
+North Dakota,Midwest,FALSE
+Ohio,Midwest,TRUE
+Oklahoma,Southwest,FALSE
+Oregon,West,TRUE
+Pennsylvania,Northeast,TRUE
+Rhode Island,Northeast,TRUE
+South Carolina,South,TRUE
+South Dakota,Midwest,FALSE
+Tennessee,South,TRUE
+Texas,Southwest,TRUE
+Utah,West,TRUE
+Vermont,Northeast,TRUE
+Virginia,South,TRUE
+Washington,West,TRUE
+West Virginia,South,TRUE
+Wisconsin,Midwest,FALSE
+Wyoming,West,TRUE
