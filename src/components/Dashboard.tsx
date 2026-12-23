@@ -3,17 +3,28 @@ import { USMap } from './Maps';
 import { STATES_DATA, StatesData } from '../assets/StatesData';
 import { getFlagUrl } from '../assets/IconHelper';
 
-type StatusFilter = 'All' | 'Done' | 'Pending';
+export type StatusFilter = 'All' | 'Done' | 'Pending';
+export type MapTab = 'states' | 'races' | 'arcades';
+export type MapScope = 'us' | 'world';
 type ViewMode = 'list' | 'grid';
-type MapTab = 'states' | 'parks' | 'races' | 'arcades';
-type MapScope = 'us' | 'world';
 
 const MAP_TABS: { id: MapTab; emoji: string; label: string; dataRef: string; }[] = [
   { id: 'states', emoji: '📍', label: 'States Visited',  dataRef: 'Visited' },
-  { id: 'parks', emoji: '🏞️', label: 'National Parks', dataRef: 'Parks' },
+  // { id: 'parks', emoji: '🏞️', label: 'National Parks', dataRef: 'Parks' },
   { id: 'races', emoji: '🏃', label: 'Races', dataRef: 'Raced' },
   { id: 'arcades', emoji: '🕹️', label: 'Arcade Bars', dataRef: 'ArcadeBar' },
 ];
+
+type BooleanStateKey = {
+  [K in keyof StatesData]: StatesData[K] extends boolean ? K : never;
+}[keyof StatesData];
+
+const TAB_TO_STATE_KEY: Record<MapTab, BooleanStateKey> = {
+  states: 'Visited',
+  // parks: 'Parks',
+  races: 'Raced',
+  arcades: 'ArcadeBar',
+};
 
 export default function Dashboard() {
   // const [selectedLocation, setSelectedLocation] = useState<string>('Alabama');
@@ -32,18 +43,20 @@ export default function Dashboard() {
     return ['All', ...uniqueRegions];
   }, []);
 
-  // Filter states based on both selectedRegion and statusFilter
-  const filteredStates = useMemo(() => {
-    return STATES_DATA.filter((state) => {
-      const matchesRegion = selectedRegion === 'All' || state.Region === selectedRegion;
-      const matchesStatus =
-        statusFilter === 'All' ||
-        (statusFilter === 'Done' && state.Visited === true) ||
-        (statusFilter === 'Pending' && !state.Visited);
+const selectedDataset = TAB_TO_STATE_KEY[activeMapTab];
 
-      return matchesRegion && matchesStatus;
-    });
-  }, [selectedRegion, statusFilter]);
+// Filter states based on selectedRegion, statusFilter, and activeMapTab
+const filteredStates = useMemo(() => {
+  return STATES_DATA.filter((state) => {
+    const matchesRegion = selectedRegion === 'All' || state.Region === selectedRegion;
+    if (!matchesRegion) return false;
+
+    if (statusFilter === 'All' || !selectedDataset) return true;
+
+    const isDone = Boolean(state[selectedDataset]);
+    return statusFilter === 'Done' ? isDone : !isDone;
+  });
+}, [selectedRegion, statusFilter, activeMapTab, selectedDataset]);
 
   const handleMapHover = (stateName: string | null) => {
     hoverSourceRef.current = stateName ? 'map' : null;
@@ -90,7 +103,7 @@ export default function Dashboard() {
             <div className="flex items-center gap-2 overflow-x-auto" role="tablist" aria-label="Map views">
               {MAP_TABS.map((tab) => {
                 const isSelected = activeMapTab === tab.id;
-
+                
                 return (
                   <button
                     key={tab.id}
@@ -151,6 +164,7 @@ export default function Dashboard() {
             {/* Render the full-size responsive map */}
             <USMap
               statesData={STATES_DATA}
+              activeMapTab={activeMapTab}
               // selectedState={selectedLocation}
               hoveredState={hoveredState}
               onHoverState={handleMapHover}
@@ -179,7 +193,7 @@ export default function Dashboard() {
               ))}
             </select>
             <div className="flex items-center gap-2">
-              {/* Visited / Unvisited Segmented Toggle */}
+              {/* Done / Pending Segmented Toggle */}
               <div
                 role="group"
                 aria-label="Filter states by visited status"
@@ -260,7 +274,7 @@ export default function Dashboard() {
           >
             {filteredStates.map((location) => {
               const isHovered = hoveredState === location.State;
-
+              
               return viewMode === 'list' ? (
                 <div
                   key={location.Code}
@@ -277,22 +291,23 @@ export default function Dashboard() {
                       <img
                         src={getFlagUrl(location.Code, { isState: true })}
                         alt={`${location.State} flag`}
-                        className={`w-6 h-4 object-cover rounded-xs ${!location.Visited ? 'opacity-50 grayscale' : ''}`}
+                        className={`w-6 h-4 object-cover rounded-xs ${!location[selectedDataset] ? 'opacity-50 grayscale' : ''}`}
                         loading="lazy"
                       />
                     </span>
                     <div>
                       <p className="text-xs sm:text-sm font-semibold leading-tight">{location.State}</p>
+                      {/* <p className="text-xs sm:text-sm font-semibold leading-tight">{String(location[selectedDataset])}</p> */}
                       <p className="text-[10px] sm:text-xs text-[var(--text-muted)]">{location.Region}</p>
                     </div>
                   </div>
-                  <span className={`inline-flex items-center rounded-md px-2 py-1 text-[10px] sm:text-xs font-medium ${location.Visited === true
+                  <span className={`inline-flex items-center rounded-md px-2 py-1 text-[10px] sm:text-xs font-medium ${location[selectedDataset] === true
                     ? 'bg-[var(--color-emerald)]/10 text-[var(--color-emerald)]'
-                    : location.Visited === false
+                    : location[selectedDataset] === false
                       ? 'bg-[var(--color-amber)]/10 text-[var(--color-amber)]'
                       : 'bg-slate-700/50 text-[var(--text-muted)]'
                     }`}>
-                    {location.Visited === true ? `✅ Done` : 'Pending' }
+                    {location[selectedDataset] === true ? `✅ Done` : 'Pending' }
                   </span>
                 </div>
               ) : (
@@ -310,7 +325,7 @@ export default function Dashboard() {
                   <img
                     src={getFlagUrl(location.Code, { isState: true })}
                     alt={`${location.State} flag`}
-                    className={`w-12 h-8 object-cover rounded-xs shadow-xs ${!location.Visited ? 'opacity-40 grayscale' : ''}`}
+                    className={`w-12 h-8 object-cover rounded-xs shadow-xs ${!location[selectedDataset] ? 'opacity-40 grayscale' : ''}`}
                     loading="lazy"
                   />
                 </div>

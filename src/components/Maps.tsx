@@ -2,13 +2,26 @@ import React, { useMemo, useState } from "react";
 import { ComposableMap, Geographies, Geography } from "react-simple-maps";
 import { StatesData } from "../assets/StatesData";
 import { getFlagUrl } from "../assets/IconHelper";
+import { StatusFilter, MapTab, MapScope } from "./Dashboard";
 
 const US_GEO = "https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json";
 
-export type StatusFilter = "All" | "Done" | "Pending";
+// export type StatusFilter = "All" | "Done" | "Pending";
+
+type BooleanStateKey = {
+    [K in keyof StatesData]: StatesData[K] extends boolean ? K : never;
+}[keyof StatesData];
+
+const TAB_TO_STATE_KEY: Partial<Record<MapTab, BooleanStateKey>> = {
+    states: "Visited",
+    // parks: 'Parks',
+    races: "Raced",
+    arcades: "ArcadeBar",
+};
 
 export interface USMapProps {
     statesData: StatesData[];
+    activeMapTab: MapTab;
     // selectedState?: string | null;
     hoveredState?: string | null;
     onHoverState?: (stateName: string | null) => void;
@@ -29,7 +42,7 @@ interface GeoProperties {
 interface TooltipState {
     name: string;
     region: string;
-    visited: boolean | undefined;
+    completed: boolean | undefined;
     x: number;
     y: number;
     flipX: boolean;
@@ -38,6 +51,7 @@ interface TooltipState {
 
 export const USMap: React.FC<USMapProps> = React.memo(({
     statesData,
+    activeMapTab,
     // selectedState,
     hoveredState = null,
     onHoverState,
@@ -47,19 +61,21 @@ export const USMap: React.FC<USMapProps> = React.memo(({
 }) => {
     const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
-    const { visitedStates, stateRegionMap, stateInfoMap } = useMemo(() => {
-        const visited = new Set<string>();
+    const activeKey = TAB_TO_STATE_KEY[activeMapTab];
+
+    const { completedStates, stateRegionMap, stateInfoMap } = useMemo(() => {
+        const completed = new Set<string>();
         const regionMap = new Map<string, string>();
         const infoMap = new Map<string, StatesData>();
 
         statesData.forEach((s) => {
-            if (s.Visited) visited.add(s.State);
+            if (activeKey && s[activeKey]) completed.add(s.State);
             if (s.Region) regionMap.set(s.State, s.Region);
             infoMap.set(s.State, s);
         });
 
-        return { visitedStates: visited, stateRegionMap: regionMap, stateInfoMap: infoMap };
-    }, [statesData]);
+        return { completedStates: completed, stateRegionMap: regionMap, stateInfoMap: infoMap };
+    }, [statesData, activeKey]);
 
     const hoveredStateInfo = hoveredState ? stateInfoMap.get(hoveredState) : null;
 
@@ -78,7 +94,7 @@ export const USMap: React.FC<USMapProps> = React.memo(({
         setTooltip({
             name: stateName,
             region: info?.Region ?? "Territory",
-            visited: info?.Visited,
+            completed: info && activeKey ? Boolean(info[activeKey]) : undefined,
             x,
             y,
             flipX: x > rect.width - 150,
@@ -101,7 +117,7 @@ export const USMap: React.FC<USMapProps> = React.memo(({
                             const stateName = (geo.properties as GeoProperties)?.name ?? "";
                             const stateRegion = stateRegionMap.get(stateName);
                             const isKnownState = stateRegionMap.has(stateName);
-                            const isVisited = visitedStates.has(stateName);
+                            const isCompleted = completedStates.has(stateName);
                             const isHovered = hoveredState === stateName;
                             // const isSelected = selectedState === stateName;
 
@@ -109,24 +125,24 @@ export const USMap: React.FC<USMapProps> = React.memo(({
                                 selectedRegion === "All" || stateRegion === selectedRegion;
                             const matchesStatus =
                                 statusFilter === "All" ||
-                                (statusFilter === "Done" && isVisited) ||
-                                (statusFilter === "Pending" && isKnownState && !isVisited);
+                                (statusFilter === "Done" && isCompleted) ||
+                                (statusFilter === "Pending" && isKnownState && !isCompleted);
 
                             const isStateActive = (matchesRegion && matchesStatus) || isHovered;
 
                             let fillColor = "color-mix(in srgb, var(--bg-card-hover, #334155) 40%, transparent)";
 
-                            if (isHovered && isVisited) {
+                            if (isHovered && isCompleted) {
                                 fillColor = "var(--color-emerald, #10b981)";
                             } else if (isHovered) {
                                  fillColor = "var(--bg-card-hover, #334155)";
-                            } else if (isVisited) {
+                            } else if (isCompleted) {
                                 fillColor = "color-mix(in srgb, var(--color-emerald, #10b981) 40%, transparent)";
                             }
 
                             let strokeColor = "var(--bg-card-hover, #334155)";
 
-                            if (isVisited) {
+                            if (isCompleted) {
                                 strokeColor = "var(--color-emerald, #10b981)";
                             }
 
@@ -135,7 +151,7 @@ export const USMap: React.FC<USMapProps> = React.memo(({
                             //     : isVisited
                             //       ? "hover:!fill-[var(--color-emerald)]"
                             //       : "hover:!fill-[var(--bg-card-hover)]";
-                            const hoverClass = isVisited
+                            const hoverClass = isCompleted
                                 ? "hover:!fill-[var(--color-emerald)]"
                                 : "hover:!fill-[var(--bg-card-hover)]";
 
@@ -222,14 +238,14 @@ export const USMap: React.FC<USMapProps> = React.memo(({
                         {tooltip.region}
                     </p>
                     <span
-                        className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium ${tooltip.visited === true
+                        className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-medium ${tooltip.completed === true
                                 ? "bg-[var(--color-emerald,#10b981)]/15 text-[var(--color-emerald,#10b981)]"
-                                : tooltip.visited === false
+                                : tooltip.completed === false
                                     ? "bg-[var(--color-amber,#f59e0b)]/15 text-[var(--color-amber,#f59e0b)]"
                                     : "bg-slate-700/50 text-[var(--text-muted,#94a3b8)]"
                             }`}
                     >
-                        {tooltip.visited === true ? "✅ Done" : "Pending"}
+                        {tooltip.completed === true ? "✅ Done" : "Pending"}
                     </span>
                 </div>
             )}

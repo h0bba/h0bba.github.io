@@ -3,6 +3,7 @@ export interface StatesData {
   Region: string;
   Visited: boolean;
   Code: string;
+  // Parks?: boolean;
   ArcadeBar: boolean;
   Raced: boolean;
   // Icon?: "https://flagcdn.com/16x12/us.png";
